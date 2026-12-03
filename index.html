@@ -66,13 +66,13 @@ button{cursor:pointer}
 .nm{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ss{font-size:13px;color:var(--m);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ss.late{color:var(--warn)}
-.amt{font-weight:800;text-align:right;flex:none}
+.amt{font-weight:800;text-align:end;flex:none}
 .amt.bad{color:var(--bad)}.amt.ok{color:var(--ok)}
 .chip{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;margin-top:3px}
 .chip.bad{background:var(--badl);color:var(--bad)}.chip.warn{background:var(--warnl);color:var(--warn)}
 .empty{padding:34px 20px;text-align:center;color:var(--m);line-height:1.5}
 .banner{margin:14px 14px 0;background:var(--warnl);color:var(--warn);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:14px}
-.banner button{margin-left:auto;background:var(--warn);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;flex:none}
+.banner button{margin-inline-start:auto;background:var(--warn);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;flex:none}
 
 /* boutons */
 .btns{display:flex;gap:10px;margin:14px 14px 0}
@@ -108,7 +108,7 @@ button{cursor:pointer}
 .chart .bars .c{background:var(--bad);opacity:.85}.chart .bars .p{background:var(--ok)}
 .chart small{font-size:11px;color:var(--m)}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--m);margin-top:10px}
-.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
 .hbar{height:6px;background:var(--line);border-radius:6px;margin-top:6px;overflow:hidden}
 .hbar i{display:block;height:100%;background:var(--bad);border-radius:6px}
 .hbar.g i{background:var(--ok)}
@@ -121,6 +121,10 @@ button{cursor:pointer}
 .mval .bad,.cmp.bad,.mh .bad{color:var(--bad)}.mval .ok,.cmp.ok,.mh .ok{color:var(--ok)}
 .cmp{font-size:12px;font-weight:700;color:var(--m);margin-top:6px}
 .mh{display:flex;justify-content:space-between;margin-top:14px;padding-bottom:4px;font-weight:700;font-size:14px}
+
+.langs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+[dir=rtl] .fab{right:auto;left:max(16px,calc(50% - 244px))}
+[dir=rtl] .sec,[dir=rtl] .hd .big{letter-spacing:0}
 
 /* formulaires */
 .modal{position:fixed;inset:0;background:rgba(2,6,23,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
@@ -151,7 +155,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stro
 
 #print{display:none}
 @media print{#app,.modal,nav,.fab,.toast{display:none!important}body{background:#fff}#print{display:block;padding:24px;font-family:system-ui,sans-serif;color:#000}
-#print table{width:100%;border-collapse:collapse}#print td,#print th{border-bottom:1px solid #ccc;padding:7px;text-align:left}#print td:last-child,#print th:last-child{text-align:right}}
+#print table{width:100%;border-collapse:collapse}#print td,#print th{border-bottom:1px solid #ccc;padding:7px;text-align:start}#print td:last-child,#print th:last-child{text-align:end}}
 </style>
 </head>
 <body>
@@ -160,19 +164,321 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stro
 <input type="file" id="imp" accept="application/json" hidden>
 <script>
 const KEY='carnet_v1';
-const DEF={clients:[],tx:[],shop:'',cc:'212',cur:'DH',pin:'',lastBackup:''};
+const DEF={clients:[],tx:[],shop:'',cc:'212',cur:'DH',pin:'',lastBackup:'',lang:'fr'};
+const D={"Impossible d'enregistrer : stockage plein ou bloqué.":["تعذر الحفظ: الذاكرة ممتلئة أو محظورة.",
+"Could not save: storage is full or blocked."],
+"Clients":["الزبناء",
+"Customers"],
+"Soldes":["الأرصدة",
+"Balances"],
+"Réglages":["الإعدادات",
+"Settings"],
+"Mon carnet de crédit":["كناش الكريدي",
+"My credit book"],
+"On me doit en tout":["مجموع ما لي عند الزبناء",
+"Total owed to me"],
+"{0} client avec une dette ›":["عدد الزبناء المدينين: {0} ›",
+"{0} customer with a debt ›"],
+"{0} clients avec une dette ›":["عدد الزبناء المدينين: {0} ›",
+"{0} customers with a debt ›"],
+"Tu n'as jamais sauvegardé tes données.":["لم تقم بحفظ نسخة من بياناتك بعد.",
+"You have never backed up your data."],
+"Dernière sauvegarde il y a {0} jours.":["آخر نسخة احتياطية منذ {0} يوما.",
+"Last backup {0} days ago."],
+"Sauvegarder":["حفظ نسخة",
+"Back up"],
+"Rechercher un client…":["ابحث عن زبون…",
+"Search a customer…"],
+"+ Client":["+ زبون",
+"+ Customer"],
+"Montant":["المبلغ",
+"Amount"],
+"Ancienneté":["الأقدمية",
+"Oldest"],
+"A–Z":["أبجدي",
+"A–Z"],
+"Tous":["الكل",
+"All"],
+"Doivent":["عليهم دين",
+"Owing"],
+"En retard":["متأخرون",
+"Late"],
+"Soldés":["خالصون",
+"Paid up"],
+"Sans paiement depuis {0} j":["بدون أداء منذ {0} يوما",
+"No payment for {0} days"],
+"Dernier paiement : {0}":["آخر أداء: {0}",
+"Last payment: {0}"],
+"Aucun paiement":["لا يوجد أي أداء",
+"No payment yet"],
+"Rappel WhatsApp":["تذكير واتساب",
+"WhatsApp reminder"],
+"Limite dépassée":["تجاوز السقف",
+"Over limit"],
+"Aucun client dans cette liste.":["لا يوجد زبناء في هذه اللائحة.",
+"No customers in this list."],
+"Aucun client pour l'instant.<br>Appuie sur <b>+ Client</b> pour commencer.":["لا يوجد أي زبون بعد.<br>اضغط على <b>+ زبون</b> للبدء.",
+"No customers yet.<br>Tap <b>+ Customer</b> to start."],
+"Personne ce mois-là.":["لا أحد في هذا الشهر.",
+"Nobody that month."],
+"Détail : {0}":["تفاصيل: {0}",
+"Details: {0}"],
+"Ont pris à crédit":["أخذوا بالكريدي",
+"Bought on credit"],
+"Ont payé":["أدوا",
+"Paid"],
+"Rien à comparer":["لا توجد مقارنة",
+"Nothing to compare"],
+"vs le 1er {0}":["مقارنة مع 1 {0}",
+"vs 1 {0}"],
+"vs 1–{0} {1}":["مقارنة مع 1–{0} {1}",
+"vs 1–{0} {1}"],
+"Tous les soldes":["جميع الأرصدة",
+"All balances"],
+"Total des dettes":["مجموع الديون",
+"Total debt"],
+"{0} débiteur · moyenne {1}":["عدد المدينين: {0} · المعدل {1}",
+"{0} debtor · average {1}"],
+"{0} débiteurs · moyenne {1}":["عدد المدينين: {0} · المعدل {1}",
+"{0} debtors · average {1}"],
+"Crédits ce mois":["كريدي هذا الشهر",
+"Credit this month"],
+"Encaissé ce mois":["المحصل هذا الشهر",
+"Collected this month"],
+"{0} sans paiement depuis plus de 30 jours.":["{0} بدون أداء منذ أكثر من 30 يوما.",
+"{0} unpaid for more than 30 days."],
+"6 derniers mois":["آخر 6 أشهر",
+"Last 6 months"],
+"· touche un mois":["· اضغط على شهر",
+"· tap a month"],
+"Crédits : {0}":["الكريدي: {0}",
+"Credit: {0}"],
+"Paiements : {0}":["الأداءات: {0}",
+"Payments: {0}"],
+"Crédits":["الكريدي",
+"Credit"],
+"Paiements":["الأداءات",
+"Payments"],
+"Plus grosses dettes":["أكبر الديون",
+"Biggest debts"],
+"Personne ne te doit rien.":["لا أحد مدين لك.",
+"Nobody owes you anything."],
+"À relancer":["للتذكير",
+"To remind"],
+"· plus de 30 jours":["· أكثر من 30 يوما",
+"· over 30 days"],
+"{0} j":["{0} يوم",
+"{0} d"],
+"Limite de crédit dépassée":["تجاوزوا سقف الكريدي",
+"Over credit limit"],
+"Limite {0}":["السقف {0}",
+"Limit {0}"],
+"Meilleurs payeurs":["أفضل المؤدين",
+"Best payers"],
+"{0} % remboursé":["تم أداء {0} %",
+"{0}% repaid"],
+"← Retour":["→ رجوع",
+"← Back"],
+"Pas de numéro":["بدون رقم",
+"No number"],
+"Il me doit":["الدين الذي عليه",
+"Owes me"],
+"Solde":["الرصيد",
+"Balance"],
+"Limite de crédit : {0}":["سقف الكريدي: {0}",
+"Credit limit: {0}"],
+"dépassée":["تم تجاوزه",
+"exceeded"],
+"+ Crédit":["+ كريدي",
+"+ Credit"],
+"− Paiement":["− أداء",
+"− Payment"],
+"Relevé PDF":["كشف PDF",
+"PDF statement"],
+"Modifier":["تعديل",
+"Edit"],
+"Historique":["السجل",
+"History"],
+"· appuie pour modifier":["· اضغط للتعديل",
+"· tap to edit"],
+"Crédit":["كريدي",
+"Credit"],
+"Paiement":["أداء",
+"Payment"],
+"Solde : {0}":["الرصيد: {0}",
+"Balance: {0}"],
+"Supprimer":["حذف",
+"Delete"],
+"Aucune opération.":["لا توجد أي عملية.",
+"No transactions."],
+"{0} client(s) · {1} opération(s)":["الزبناء: {0} · العمليات: {1}",
+"{0} customer(s) · {1} transaction(s)"],
+"Nom de la boutique":["اسم المحل",
+"Shop name"],
+"Apparaît dans les rappels WhatsApp et les relevés.":["يظهر في رسائل التذكير والكشوفات.",
+"Shown in WhatsApp reminders and statements."],
+"Ex : Épicerie Atlas":["مثال: بقالة الأطلس",
+"E.g. Atlas Grocery"],
+"Monnaie":["العملة",
+"Currency"],
+"Indicatif du pays":["رمز البلد",
+"Country code"],
+"Pour transformer 06… en +212 6… (Maroc : 212, France : 33).":["لتحويل ⁦06…⁩ إلى ⁦+212 6…⁩ (المغرب: 212، فرنسا: 33).",
+"Turns 06… into +212 6… (Morocco: 212, France: 33)."],
+"Code PIN":["الرمز السري",
+"PIN code"],
+"Activé : demandé à chaque ouverture. Il protège contre un curieux, pas contre un expert.":["مفعل: يطلب عند كل فتح. يحمي من الفضوليين وليس من الخبراء.",
+"On: asked at every opening. It stops a curious person, not an expert."],
+"Désactivé. Protège tes clients si quelqu'un prend ton téléphone.":["غير مفعل. يحمي زبناءك إذا أخذ أحد هاتفك.",
+"Off. Protects your customers if someone takes your phone."],
+"Changer le PIN":["تغيير الرمز",
+"Change PIN"],
+"Activer un PIN":["تفعيل رمز سري",
+"Set a PIN"],
+"Retirer":["إزالة",
+"Remove"],
+"Sauvegarde":["النسخ الاحتياطي",
+"Backup"],
+"Dernière sauvegarde : {0} (il y a {1} j)":["آخر نسخة: {0} (منذ {1} يوم)",
+"Last backup: {0} ({1} days ago)"],
+"Jamais sauvegardé.":["لم يتم حفظ أي نسخة.",
+"Never backed up."],
+"Si tu perds ou changes de téléphone, restaure ce fichier.":["إذا ضاع هاتفك أو غيرته، استرجع هذا الملف.",
+"If you lose or change your phone, restore this file."],
+"Restaurer":["استرجاع",
+"Restore"],
+"Zone de danger":["منطقة الخطر",
+"Danger zone"],
+"Efface tous les clients et opérations de ce téléphone.":["يمسح جميع الزبناء والعمليات من هذا الهاتف.",
+"Erases all customers and transactions from this phone."],
+"Tout effacer":["مسح الكل",
+"Erase all"],
+"Carnet Crédit · version 2<br>Les données restent sur ce téléphone.":["كناش الكريدي · النسخة 2<br>البيانات تبقى على هذا الهاتف.",
+"Credit book · version 2<br>Your data stays on this phone."],
+"Modifier le crédit":["تعديل الكريدي",
+"Edit credit"],
+"Modifier le paiement":["تعديل الأداء",
+"Edit payment"],
+"Nouveau crédit":["كريدي جديد",
+"New credit"],
+"Paiement reçu":["أداء جديد",
+"Payment received"],
+"Tout payé ({0})":["أدى الكل ({0})",
+"Paid in full ({0})"],
+"Note (facultatif)":["ملاحظة (اختياري)",
+"Note (optional)"],
+"Ex : sucre, huile, pain…":["مثال: سكر، زيت، خبز…",
+"E.g. sugar, oil, bread…"],
+"Date":["التاريخ",
+"Date"],
+"Enregistrer":["حفظ",
+"Save"],
+"Entre un montant supérieur à 0.":["أدخل مبلغا أكبر من 0.",
+"Enter an amount greater than 0."],
+"Cette opération dépasse la limite de {0}. Continuer ?":["هذه العملية تتجاوز السقف {0}. هل تريد المتابعة؟",
+"This goes over the {0} limit. Continue?"],
+"Opération modifiée":["تم تعديل العملية",
+"Transaction updated"],
+"Crédit ajouté":["تمت إضافة الكريدي",
+"Credit added"],
+"Paiement enregistré":["تم تسجيل الأداء",
+"Payment saved"],
+"Modifier le client":["تعديل الزبون",
+"Edit customer"],
+"Nouveau client":["زبون جديد",
+"New customer"],
+"Nom":["الاسم",
+"Name"],
+"Ex : Ahmed":["مثال: أحمد",
+"E.g. Ahmed"],
+"Téléphone":["الهاتف",
+"Phone"],
+"Limite de crédit (facultatif)":["سقف الكريدي (اختياري)",
+"Credit limit (optional)"],
+"Ex : 500":["مثال: 500",
+"E.g. 500"],
+"Supprimer ce client":["حذف هذا الزبون",
+"Delete this customer"],
+"Le nom est obligatoire.":["الاسم ضروري.",
+"The name is required."],
+"Supprimer ce client et tout son historique ?":["حذف هذا الزبون وكل سجله؟",
+"Delete this customer and all their history?"],
+"Ajoute d'abord un numéro de téléphone pour ce client.":["أضف أولا رقم هاتف لهذا الزبون.",
+"Add a phone number for this customer first."],
+"Ce client ne doit rien.":["هذا الزبون ليس عليه أي دين.",
+"This customer owes nothing."],
+"Bonjour {0}, petit rappel : votre solde est de {1}. Merci de passer régler quand vous pouvez. Bonne journée !":["السلام عليكم {0}، تذكير بسيط: الرصيد المتبقي عليكم هو {1}. المرجو المرور للأداء متى أمكن. يوم سعيد!",
+"Hello {0}, a quick reminder: your balance is {1}. Please come by to pay when you can. Have a nice day!"],
+"Bonjour {0}, petit rappel de {2} : votre solde est de {1}. Merci de passer régler quand vous pouvez. Bonne journée !":["السلام عليكم {0}، تذكير من {2}: الرصيد المتبقي عليكم هو {1}. المرجو المرور للأداء متى أمكن. يوم سعيد!",
+"Hello {0}, a quick reminder from {2}: your balance is {1}. Please come by to pay when you can. Have a nice day!"],
+"Relevé de compte":["كشف الحساب",
+"Account statement"],
+"Client :":["الزبون:",
+"Customer:"],
+"Édité le {0}":["صدر بتاريخ {0}",
+"Issued on {0}"],
+"Opération":["العملية",
+"Type"],
+"Note":["ملاحظة",
+"Note"],
+"Solde dû : {0}":["الرصيد المستحق: {0}",
+"Balance due: {0}"],
+"Sauvegarde téléchargée":["تم تنزيل النسخة",
+"Backup downloaded"],
+"Supprimer cette opération ?":["حذف هذه العملية؟",
+"Delete this transaction?"],
+"Choisis un code PIN de 4 à 6 chiffres :":["اختر رمزا من 4 إلى 6 أرقام:",
+"Choose a 4 to 6 digit PIN:"],
+"Le PIN doit contenir 4 à 6 chiffres.":["يجب أن يتكون الرمز من 4 إلى 6 أرقام.",
+"The PIN must be 4 to 6 digits."],
+"Retape le PIN pour confirmer :":["أعد كتابة الرمز للتأكيد:",
+"Type the PIN again to confirm:"],
+"Les deux codes ne correspondent pas.":["الرمزان غير متطابقين.",
+"The two codes do not match."],
+"PIN activé":["تم تفعيل الرمز",
+"PIN turned on"],
+"Retirer le code PIN ?":["إزالة الرمز السري؟",
+"Remove the PIN?"],
+"Effacer TOUTES les données ? Pense à sauvegarder avant.":["مسح جميع البيانات؟ تذكر حفظ نسخة قبل ذلك.",
+"Erase ALL data? Remember to back up first."],
+"Dernière confirmation : tout effacer ?":["تأكيد أخير: مسح الكل؟",
+"Last confirmation: erase everything?"],
+"Code faux":["رمز خاطئ",
+"Wrong code"],
+"Sans le PIN, la seule solution est d'effacer les données de ce téléphone (tu pourras ensuite restaurer ta sauvegarde). Effacer ?":["بدون الرمز، الحل الوحيد هو مسح بيانات هذا الهاتف (يمكنك بعدها استرجاع نسختك). مسح؟",
+"Without the PIN, the only option is to erase this phone's data (you can then restore your backup). Erase?"],
+"Enregistré":["تم الحفظ",
+"Saved"],
+"Données restaurées":["تم استرجاع البيانات",
+"Data restored"],
+"Remplacer toutes les données actuelles par cette sauvegarde ?":["استبدال جميع البيانات الحالية بهذه النسخة؟",
+"Replace all current data with this backup?"],
+"Fichier de sauvegarde invalide.":["ملف النسخة غير صالح.",
+"Invalid backup file."],
+"Carnet Crédit":["كناش الكريدي",
+"Credit book"],
+"Entre ton code PIN":["أدخل الرمز السري",
+"Enter your PIN"],
+"Ouvrir":["فتح",
+"Open"],
+"PIN oublié ?":["نسيت الرمز؟",
+"Forgot PIN?"]};
+const LOC={fr:'fr-FR',ar:'ar-MA',en:'en-GB'};
+const T=(k,...a)=>{const e=db.lang!=='fr'&&D[k];return(e?e[db.lang==='ar'?0:1]:k).replace(/\{(\d)\}/g,(_,i)=>a[i])};
+const ltr=x=>'\u2066'+x+'\u2069'; // garde chiffres et signes dans le bon ordre en arabe
+const loc=()=>LOC[db.lang]||'fr-FR';
 let db=load(), view={n:'list'}, q='', filt='all', sort='amt', mois='', unlocked=false;
 
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.clients)&&Array.isArray(d.tx))return Object.assign({},DEF,d)}catch(e){}
   return JSON.parse(JSON.stringify(DEF));
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert("Impossible d'enregistrer : stockage plein ou bloqué.")}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert(T('Impossible d\'enregistrer : stockage plein ou bloqué.'))}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>(Math.round(n*100)/100).toLocaleString('fr-FR')+' '+(db.cur||'DH');
+const fmt=n=>ltr((Math.round(n*100)/100).toLocaleString(db.lang==='en'?'en-GB':'fr-FR')+' '+(db.cur||'DH'));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const dstr=d=>(typeof d==='string'&&d.length===10?new Date(d+'T12:00:00'):new Date(d)).toLocaleDateString('fr-FR');
+const dstr=d=>(typeof d==='string'&&d.length===10?new Date(d+'T12:00:00'):new Date(d)).toLocaleDateString(db.lang==='ar'?'fr-FR':loc());
 const days=d=>Math.floor((Date.now()-new Date(d+'T12:00:00'))/864e5);
 const $=s=>document.querySelector(s);
 const cl=id=>db.clients.find(c=>c.id===id);
@@ -207,6 +513,7 @@ const svg=k=>`<svg viewBox="0 0 24 24">${IC[k]}</svg>`;
 
 /* ---------- rendu ---------- */
 function render(){
+  document.documentElement.lang=db.lang;document.documentElement.dir=db.lang==='ar'?'rtl':'ltr';
   if(db.pin&&!unlocked)return renderLock();
   const S=stats();
   const body=view.n==='dash'?dashV(S):view.n==='set'?setV():view.n==='client'?clientV(S):listV(S);
@@ -216,7 +523,7 @@ function render(){
 function go(v){view=v;render();window.scrollTo(0,0)}
 function navV(){
   const on=k=>(view.n===k||(k==='list'&&view.n==='client'))?'on':'';
-  return`<nav><button class="${on('list')}" data-a="nav" data-v="list">${svg('users')}Clients</button><button class="${on('dash')}" data-a="nav" data-v="dash">${svg('chart')}Soldes</button><button class="${on('set')}" data-a="nav" data-v="set">${svg('gear')}Réglages</button></nav>`;
+  return`<nav><button class="${on('list')}" data-a="nav" data-v="list">${svg('users')}${T('Clients')}</button><button class="${on('dash')}" data-a="nav" data-v="dash">${svg('chart')}${T('Soldes')}</button><button class="${on('set')}" data-a="nav" data-v="set">${svg('gear')}${T('Réglages')}</button></nav>`;
 }
 
 function listV(S){
@@ -224,14 +531,14 @@ function listV(S){
   const owing=db.clients.filter(c=>S[c.id].bal>0).length;
   const bd=db.lastBackup?days(db.lastBackup):null;
   const needBackup=db.tx.length>0&&(bd===null||bd>7);
-  return`<div class="hd"><div class="top"><h1>${esc(db.shop)||'Mon carnet de crédit'}</h1></div>
-  <div class="lbl">On me doit en tout</div><div class="big">${fmt(total)}</div>
-  <div class="sub tap" data-a="filt" data-f="debt">${owing} client${owing>1?'s':''} avec une dette ›</div></div>
-  ${needBackup?`<div class="banner"><span>${bd===null?"Tu n'as jamais sauvegardé tes données.":`Dernière sauvegarde il y a ${bd} jours.`}</span><button data-a="export">Sauvegarder</button></div>`:''}
-  <input class="search" id="q" placeholder="Rechercher un client…" value="${esc(q)}" autocomplete="off">
+  return`<div class="hd"><div class="top"><h1>${esc(db.shop)||T('Mon carnet de crédit')}</h1></div>
+  <div class="lbl">${T('On me doit en tout')}</div><div class="big">${fmt(total)}</div>
+  <div class="sub tap" data-a="filt" data-f="debt">${T(owing>1?'{0} clients avec une dette ›':'{0} client avec une dette ›',owing)}</div></div>
+  ${needBackup?`<div class="banner"><span>${bd===null?T('Tu n\'as jamais sauvegardé tes données.'):T('Dernière sauvegarde il y a {0} jours.',bd)}</span><button data-a="export">${T('Sauvegarder')}</button></div>`:''}
+  <input class="search" id="q" placeholder="${T('Rechercher un client…')}" value="${esc(q)}" autocomplete="off">
   <div class="chips" id="chips"></div>
   <div class="list" id="rows"></div>
-  <button class="fab" data-a="add">+ Client</button>`;
+  <button class="fab" data-a="add">${T('+ Client')}</button>`;
 }
 const SORTS={amt:'Montant',age:'Ancienneté',az:'A–Z'};
 function paintRows(){
@@ -244,18 +551,18 @@ function paintRows(){
   };
   const cnt=k=>db.clients.filter(F[k]).length;
   const labels={all:'Tous',debt:'Doivent',late:'En retard',paid:'Soldés'};
-  const sortBtn=db.clients.length>10?`<button class="fc sort" data-a="sort">⇅ ${SORTS[sort]}</button>`:'';
-  $('#chips').innerHTML=sortBtn+Object.keys(labels).map(k=>`<button class="fc ${filt===k?'on':''}" data-a="filt" data-f="${k}">${labels[k]} · ${cnt(k)}</button>`).join('');
+  const sortBtn=db.clients.length>10?`<button class="fc sort" data-a="sort">⇅ ${T(SORTS[sort])}</button>`:'';
+  $('#chips').innerHTML=sortBtn+Object.keys(labels).map(k=>`<button class="fc ${filt===k?'on':''}" data-a="filt" data-f="${k}">${T(labels[k])} · ${cnt(k)}</button>`).join('');
   const list=db.clients.filter(F[filt]).filter(c=>!s0||c.name.toLowerCase().includes(s0)||(c.phone||'').includes(s0))
     .sort(db.clients.length>10?CMP[sort]:CMP.amt);
   $('#rows').innerHTML=list.length?list.map(c=>{
     const s=S[c.id],late=isLate(s),over=isOver(c,s);
-    let sub=c.phone||'';
-    if(s.bal>0)sub=late?`Sans paiement depuis ${idleDays(s)} j`:(s.lastPay?`Dernier paiement : ${dstr(s.lastPay)}`:'Aucun paiement');
-    const wa=s.bal>0&&c.phone?`<button class="wa ic" data-a="wa" data-id="${c.id}" aria-label="Rappel WhatsApp">${svg('chat')}</button>`:'';
+    let sub=c.phone?ltr(c.phone):'';
+    if(s.bal>0)sub=late?T('Sans paiement depuis {0} j',idleDays(s)):(s.lastPay?T('Dernier paiement : {0}',dstr(s.lastPay)):T('Aucun paiement'));
+    const wa=s.bal>0&&c.phone?`<button class="wa ic" data-a="wa" data-id="${c.id}" aria-label="${T('Rappel WhatsApp')}">${svg('chat')}</button>`:'';
     return`<div class="row" data-a="open" data-id="${c.id}">${avatar(c)}<div class="info"><div class="nm">${esc(c.name)}</div><div class="ss ${late?'late':''}">${esc(sub)}</div></div>
-    <div class="amt ${s.bal>0?'bad':'ok'}">${fmt(s.bal)}${over?'<br><span class="chip bad">Limite dépassée</span>':late?'<br><span class="chip warn">En retard</span>':''}</div>${wa}</div>`;
-  }).join(''):`<div class="empty">${db.clients.length?'Aucun client dans cette liste.':'Aucun client pour l\'instant.<br>Appuie sur <b>+ Client</b> pour commencer.'}</div>`;
+    <div class="amt ${s.bal>0?'bad':'ok'}">${fmt(s.bal)}${over?'<br><span class="chip bad">'+T('Limite dépassée')+'</span>':late?'<br><span class="chip warn">'+T('En retard')+'</span>':''}</div>${wa}</div>`;
+  }).join(''):`<div class="empty">${db.clients.length?T('Aucun client dans cette liste.'):T('Aucun client pour l\'instant.<br>Appuie sur <b>+ Client</b> pour commencer.')}</div>`;
 }
 
 function monthDetail(m){
@@ -263,9 +570,9 @@ function monthDetail(m){
   db.tx.filter(x=>x.d.startsWith(m.k)).forEach(x=>{const p=per[x.c]||(per[x.c]={d:0,p:0});p[x.t]+=x.a});
   const bloc=(t,titre,cls,signe)=>{
     const l=db.clients.filter(c=>per[c.id]&&per[c.id][t]>0).sort((a,b)=>per[b.id][t]-per[a.id][t]);
-    return`<div class="mh"><span>${titre}</span><b class="${cls}">${fmt(t==='d'?m.c:m.p)}</b></div>${l.length?l.map(c=>`<div class="row" data-a="open" data-id="${c.id}" style="padding:10px 0">${avatar(c)}<div class="info"><div class="nm">${esc(c.name)}</div></div><div class="amt ${cls}">${signe}${fmt(per[c.id][t])}</div></div>`).join(''):'<div class="ss">Personne ce mois-là.</div>'}`;
+    return`<div class="mh"><span>${titre}</span><b class="${cls}">${fmt(t==='d'?m.c:m.p)}</b></div>${l.length?l.map(c=>`<div class="row" data-a="open" data-id="${c.id}" style="padding:10px 0">${avatar(c)}<div class="info"><div class="nm">${esc(c.name)}</div></div><div class="amt ${cls}">${ltr(signe+fmt(per[c.id][t]))}</div></div>`).join(''):`<div class="ss">${T('Personne ce mois-là.')}</div>`}`;
   };
-  return`<div class="card"><h2>Détail : ${m.long}</h2>${bloc('d','Ont pris à crédit','bad','+')}${bloc('p','Ont payé','ok','−')}</div>`;
+  return`<div class="card"><h2>${T('Détail : {0}',m.long)}</h2>${bloc('d',T('Ont pris à crédit'),'bad','+')}${bloc('p',T('Ont payé'),'ok','−')}</div>`;
 }
 function dashV(S){
   const now=new Date(),mk=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
@@ -276,16 +583,16 @@ function dashV(S){
   for(let i=5;i>=0;i--){
     const d=new Date(now.getFullYear(),now.getMonth()-i,1);
     const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-    months.push({k,long:d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),l:d.toLocaleDateString('fr-FR',{month:'short'}).replace('.',''),c:sum('d',k),p:sum('p',k)});
+    months.push({k,long:d.toLocaleDateString(loc(),{month:'long',year:'numeric'}),l:d.toLocaleDateString(loc(),{month:'short'}).replace('.',''),c:sum('d',k),p:sum('p',k)});
   }
   const sel=months.find(m=>m.k===mois)||months[5];
   // même période du mois précédent, pour ne pas comparer un mois entamé à un mois complet
   const prev=months[4],jour=now.getDate();
   const delta=(t,bonSiHausse)=>{
     const a=sum(t,mk),b=db.tx.filter(x=>x.t===t&&x.d.startsWith(prev.k)&&+x.d.slice(8)<=jour).reduce((s,x)=>s+x.a,0);
-    if(!b)return'<div class="cmp">Rien à comparer</div>';
+    if(!b)return`<div class="cmp">${T('Rien à comparer')}</div>`;
     const pc=Math.round((a-b)/b*100),cls=!pc?'':(pc>0)===bonSiHausse?'ok':'bad';
-    return`<div class="cmp ${cls}">${pc>0?'+':''}${pc} % vs ${jour===1?'le 1er':'1–'+jour} ${prev.l}</div>`;
+    return`<div class="cmp ${cls}">${ltr((pc>0?'+':'')+pc+' %')} ${jour===1?T('vs le 1er {0}',prev.l):T('vs 1–{0} {1}',jour,prev.l)}</div>`;
   };
   const mx=Math.max(1,...months.flatMap(m=>[m.c,m.p]));
   const top=[...debtors].sort((a,b)=>S[b.id].bal-S[a.id].bal).slice(0,5);
@@ -295,24 +602,24 @@ function dashV(S){
   const over=db.clients.filter(c=>isOver(c,S[c.id]));
   const good=db.clients.filter(c=>S[c.id].debts>0).map(c=>({c,r:S[c.id].paid/S[c.id].debts})).sort((a,b)=>b.r-a.r).slice(0,3);
   const avg=debtors.length?total/debtors.length:0;
-  return`<div class="hd"><div class="top"><h1>Tous les soldes</h1></div>
-  <div class="lbl">Total des dettes</div><div class="big">${fmt(total)}</div>
-  <div class="sub">${debtors.length} débiteur${debtors.length>1?'s':''} · moyenne ${fmt(avg)}</div></div>
+  return`<div class="hd"><div class="top"><h1>${T('Tous les soldes')}</h1></div>
+  <div class="lbl">${T('Total des dettes')}</div><div class="big">${fmt(total)}</div>
+  <div class="sub">${T(debtors.length>1?'{0} débiteurs · moyenne {1}':'{0} débiteur · moyenne {1}',debtors.length,fmt(avg))}</div></div>
   <div class="grid2">
-    <div class="card kpi"><div class="v bad">${fmt(sum('d',mk))}</div><div class="l">Crédits ce mois</div>${delta('d',false)}</div>
-    <div class="card kpi"><div class="v ok">${fmt(sum('p',mk))}</div><div class="l">Encaissé ce mois</div>${delta('p',true)}</div>
+    <div class="card kpi"><div class="v bad">${fmt(sum('d',mk))}</div><div class="l">${T('Crédits ce mois')}</div>${delta('d',false)}</div>
+    <div class="card kpi"><div class="v ok">${fmt(sum('p',mk))}</div><div class="l">${T('Encaissé ce mois')}</div>${delta('p',true)}</div>
   </div>
-  ${lateTotal>0?`<div class="banner"><span><b>${fmt(lateTotal)}</b> sans paiement depuis plus de 30 jours.</span></div>`:''}
-  <div class="card"><h2>6 derniers mois <small>· touche un mois</small></h2>
+  ${lateTotal>0?`<div class="banner"><span>${T('{0} sans paiement depuis plus de 30 jours.','<b>'+fmt(lateTotal)+'</b>')}</span></div>`:''}
+  <div class="card"><h2>${T('6 derniers mois')} <small>${T('· touche un mois')}</small></h2>
     <div class="chart">${months.map(m=>`<div class="m ${m===sel?'on':''}" data-a="month" data-k="${m.k}"><div class="bars"><i class="c" style="height:${Math.round(m.c/mx*96)}px"></i><i class="p" style="height:${Math.round(m.p/mx*96)}px"></i></div><small>${m.l}</small></div>`).join('')}</div>
-    <div class="mval"><b>${sel.long}</b><span class="bad">Crédits : ${fmt(sel.c)}</span><span class="ok">Paiements : ${fmt(sel.p)}</span></div>
-    <div class="legend"><span><b style="background:var(--bad)"></b>Crédits</span><span><b style="background:var(--ok)"></b>Paiements</span></div></div>
+    <div class="mval"><b>${sel.long}</b><span class="bad">${T('Crédits : {0}',fmt(sel.c))}</span><span class="ok">${T('Paiements : {0}',fmt(sel.p))}</span></div>
+    <div class="legend"><span><b style="background:var(--bad)"></b>${T('Crédits')}</span><span><b style="background:var(--ok)"></b>${T('Paiements')}</span></div></div>
   ${monthDetail(sel)}
-  <div class="card"><h2>Plus grosses dettes</h2>
-    ${top.length?top.map(c=>`<div data-a="open" data-id="${c.id}" style="margin-bottom:14px;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:10px"><span class="nm">${esc(c.name)}</span><b>${fmt(S[c.id].bal)}</b></div><div class="hbar"><i style="width:${Math.max(4,S[c.id].bal/topMax*100)}%"></i></div></div>`).join(''):'<div class="empty" style="padding:10px">Personne ne te doit rien.</div>'}</div>
-  ${late.length?`<div class="card"><h2>À relancer <small>· plus de 30 jours</small></h2>${late.map(c=>`<div class="row" style="padding:10px 0">${avatar(c)}<div class="info"><div class="nm">${esc(c.name)}</div><div class="ss late">${idleDays(S[c.id])} j · ${fmt(S[c.id].bal)}</div></div><button class="wa" data-a="wa" data-id="${c.id}">WhatsApp</button></div>`).join('')}</div>`:''}
-  ${over.length?`<div class="card"><h2>Limite de crédit dépassée</h2>${over.map(c=>`<div class="row" data-a="open" data-id="${c.id}" style="padding:10px 0">${avatar(c)}<div class="info"><div class="nm">${esc(c.name)}</div><div class="ss">Limite ${fmt(c.limit)}</div></div><div class="amt bad">${fmt(S[c.id].bal)}</div></div>`).join('')}</div>`:''}
-  ${good.length?`<div class="card"><h2>Meilleurs payeurs</h2>${good.map(({c,r})=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between"><span class="nm">${esc(c.name)}</span><b>${Math.round(r*100)} % remboursé</b></div><div class="hbar g"><i style="width:${Math.min(100,r*100)}%;background:var(--ok)"></i></div></div>`).join('')}</div>`:''}`;
+  <div class="card"><h2>${T('Plus grosses dettes')}</h2>
+    ${top.length?top.map(c=>`<div data-a="open" data-id="${c.id}" style="margin-bottom:14px;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:10px"><span class="nm">${esc(c.name)}</span><b>${fmt(S[c.id].bal)}</b></div><div class="hbar"><i style="width:${Math.max(4,S[c.id].bal/topMax*100)}%"></i></div></div>`).join(''):`<div class="empty" style="padding:10px">${T('Personne ne te doit rien.')}</div>`}</div>
+  ${late.length?`<div class="card"><h2>${T('À relancer')} <small>${T('· plus de 30 jours')}</small></h2>${late.map(c=>`<div class="row" style="padding:10px 0">${avatar(c)}<div class="info"><div class="nm">${esc(c.name)}</div><div class="ss late">${T('{0} j',idleDays(S[c.id]))} · ${fmt(S[c.id].bal)}</div></div><button class="wa" data-a="wa" data-id="${c.id}">WhatsApp</button></div>`).join('')}</div>`:''}
+  ${over.length?`<div class="card"><h2>${T('Limite de crédit dépassée')}</h2>${over.map(c=>`<div class="row" data-a="open" data-id="${c.id}" style="padding:10px 0">${avatar(c)}<div class="info"><div class="nm">${esc(c.name)}</div><div class="ss">${T('Limite {0}',fmt(c.limit))}</div></div><div class="amt bad">${fmt(S[c.id].bal)}</div></div>`).join('')}</div>`:''}
+  ${good.length?`<div class="card"><h2>${T('Meilleurs payeurs')}</h2>${good.map(({c,r})=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between"><span class="nm">${esc(c.name)}</span><b>${T('{0} % remboursé',Math.round(r*100))}</b></div><div class="hbar g"><i style="width:${Math.min(100,r*100)}%;background:var(--ok)"></i></div></div>`).join('')}</div>`:''}`;
 }
 
 function clientV(S){
@@ -323,36 +630,39 @@ function clientV(S){
   const after={};let run=0;
   [...txs].reverse().forEach(t=>{run=Math.round((run+(t.t==='d'?t.a:-t.a))*100)/100;after[t.id]=run});
   const pct=c.limit>0?Math.min(100,Math.max(0,s.bal/c.limit*100)):0;
-  return`<div class="hd"><div class="top"><button class="back" data-a="nav" data-v="list">← Retour</button><span class="mini">${esc(c.phone||'Pas de numéro')}</span></div>
+  return`<div class="hd"><div class="top"><button class="back" data-a="nav" data-v="list">${T('← Retour')}</button><span class="mini"><bdi>${esc(c.phone?ltr(c.phone):T('Pas de numéro'))}</bdi></span></div>
   <h1 style="margin-top:14px;font-size:20px">${esc(c.name)}</h1>
-  <div class="lbl" style="margin-top:6px">${s.bal>0?'Il me doit':'Solde'}</div><div class="big">${fmt(s.bal)}</div>
-  ${c.limit>0?`<div class="lim">Limite de crédit : ${fmt(c.limit)}${s.bal>c.limit?' — <b>dépassée</b>':''}<div class="bar ${s.bal>c.limit?'over':''}"><i style="width:${pct}%"></i></div></div>`:''}</div>
-  <div class="btns"><button class="btn debt" data-a="tx" data-t="d">+ Crédit</button><button class="btn pay" data-a="tx" data-t="p">− Paiement</button></div>
-  <div class="btns"><button class="btn sm" data-a="wa" data-id="${c.id}">Rappel WhatsApp</button><button class="btn sm" data-a="stmt">Relevé PDF</button><button class="btn sm" data-a="edit">Modifier</button></div>
-  <div class="sec">Historique${txs.length?' · appuie pour modifier':''}</div>
-  <div class="list">${txs.length?txs.map(t=>`<div class="row tx" data-a="edittx" data-id="${t.id}"><div class="dot ${t.t}">${t.t==='d'?'+':'−'}</div><div class="info"><div class="nm">${t.t==='d'?'Crédit':'Paiement'}</div><div class="ss">${dstr(t.d)}${t.n?' · '+esc(t.n):''}</div></div><div class="amt ${t.t==='d'?'bad':'ok'}">${t.t==='d'?'+':'−'}${fmt(t.a)}<div class="after">Solde : ${fmt(after[t.id])}</div></div><button class="del" data-a="deltx" data-id="${t.id}" aria-label="Supprimer">✕</button></div>`).join(''):'<div class="empty">Aucune opération.</div>'}</div>`;
+  <div class="lbl" style="margin-top:6px">${T(s.bal>0?'Il me doit':'Solde')}</div><div class="big">${fmt(s.bal)}</div>
+  ${c.limit>0?`<div class="lim">${T('Limite de crédit : {0}',fmt(c.limit))}${s.bal>c.limit?' — <b>'+T('dépassée')+'</b>':''}<div class="bar ${s.bal>c.limit?'over':''}"><i style="width:${pct}%"></i></div></div>`:''}</div>
+  <div class="btns"><button class="btn debt" data-a="tx" data-t="d">${T('+ Crédit')}</button><button class="btn pay" data-a="tx" data-t="p">${T('− Paiement')}</button></div>
+  <div class="btns"><button class="btn sm" data-a="wa" data-id="${c.id}">${T('Rappel WhatsApp')}</button><button class="btn sm" data-a="stmt">${T('Relevé PDF')}</button><button class="btn sm" data-a="edit">${T('Modifier')}</button></div>
+  <div class="sec">${T('Historique')}${txs.length?' '+T('· appuie pour modifier'):''}</div>
+  <div class="list">${txs.length?txs.map(t=>`<div class="row tx" data-a="edittx" data-id="${t.id}"><div class="dot ${t.t}">${t.t==='d'?'+':'−'}</div><div class="info"><div class="nm">${T(t.t==='d'?'Crédit':'Paiement')}</div><div class="ss">${dstr(t.d)}${t.n?' · '+esc(t.n):''}</div></div><div class="amt ${t.t==='d'?'bad':'ok'}">${ltr((t.t==='d'?'+':'−')+fmt(t.a))}<div class="after">${T('Solde : {0}',fmt(after[t.id]))}</div></div><button class="del" data-a="deltx" data-id="${t.id}" aria-label="${T('Supprimer')}">✕</button></div>`).join(''):`<div class="empty">${T('Aucune opération.')}</div>`}</div>`;
 }
 
 function setV(){
-  return`<div class="hd"><div class="top"><h1>Réglages</h1></div><div class="sub">${db.clients.length} client(s) · ${db.tx.length} opération(s)</div></div>
+  return`<div class="hd"><div class="top"><h1>${T('Réglages')}</h1></div><div class="sub">${T('{0} client(s) · {1} opération(s)',db.clients.length,db.tx.length)}</div></div>
   <div class="card set" style="padding:0;overflow:hidden">
-    <div class="item"><b>Nom de la boutique</b><span>Apparaît dans les rappels WhatsApp et les relevés.</span><input class="field" data-k="shop" value="${esc(db.shop)}" placeholder="Ex : Épicerie Atlas"></div>
-    <div class="item"><b>Monnaie</b><input class="field" data-k="cur" value="${esc(db.cur)}" placeholder="DH"></div>
-    <div class="item"><b>Indicatif du pays</b><span>Pour transformer 06… en +212 6… (Maroc : 212, France : 33).</span><input class="field" data-k="cc" inputmode="numeric" value="${esc(db.cc)}" placeholder="212"></div>
+    <div class="item"><b>Langue · اللغة · Language</b><div class="langs">${[['fr','Français'],['ar','العربية'],['en','English']].map(([k,l])=>`<button class="fc ${db.lang===k?'on':''}" data-a="lang" data-l="${k}">${l}</button>`).join('')}</div></div>
   </div>
   <div class="card set" style="padding:0;overflow:hidden">
-    <div class="item"><b>Code PIN</b><span>${db.pin?'Activé : demandé à chaque ouverture. Il protège contre un curieux, pas contre un expert.':'Désactivé. Protège tes clients si quelqu\'un prend ton téléphone.'}</span></div>
-    <div class="item" style="flex-direction:row;gap:10px"><button class="btn sm" data-a="setpin">${db.pin?'Changer le PIN':'Activer un PIN'}</button>${db.pin?'<button class="btn sm danger" data-a="rmpin">Retirer</button>':''}</div>
+    <div class="item"><b>${T('Nom de la boutique')}</b><span>${T('Apparaît dans les rappels WhatsApp et les relevés.')}</span><input class="field" data-k="shop" value="${esc(db.shop)}" placeholder="${T('Ex : Épicerie Atlas')}"></div>
+    <div class="item"><b>${T('Monnaie')}</b><input class="field" data-k="cur" value="${esc(db.cur)}" placeholder="DH"></div>
+    <div class="item"><b>${T('Indicatif du pays')}</b><span>${T('Pour transformer 06… en +212 6… (Maroc : 212, France : 33).')}</span><input class="field" data-k="cc" inputmode="numeric" value="${esc(db.cc)}" placeholder="212"></div>
   </div>
   <div class="card set" style="padding:0;overflow:hidden">
-    <div class="item"><b>Sauvegarde</b><span style="${db.lastBackup&&days(db.lastBackup)<=7?'':'color:var(--warn)'}">${db.lastBackup?`Dernière sauvegarde : ${dstr(db.lastBackup)} (il y a ${days(db.lastBackup)} j)`:'Jamais sauvegardé.'} Si tu perds ou changes de téléphone, restaure ce fichier.</span></div>
-    <div class="item" style="flex-direction:row;gap:10px"><button class="btn sm" data-a="export">Sauvegarder</button><button class="btn sm" data-a="import">Restaurer</button></div>
+    <div class="item"><b>${T('Code PIN')}</b><span>${T(db.pin?'Activé : demandé à chaque ouverture. Il protège contre un curieux, pas contre un expert.':'Désactivé. Protège tes clients si quelqu\'un prend ton téléphone.')}</span></div>
+    <div class="item" style="flex-direction:row;gap:10px"><button class="btn sm" data-a="setpin">${T(db.pin?'Changer le PIN':'Activer un PIN')}</button>${db.pin?`<button class="btn sm danger" data-a="rmpin">${T('Retirer')}</button>`:''}</div>
   </div>
   <div class="card set" style="padding:0;overflow:hidden">
-    <div class="item"><b>Zone de danger</b><span>Efface tous les clients et opérations de ce téléphone.</span></div>
-    <div class="item"><button class="btn sm danger" data-a="wipe">Tout effacer</button></div>
+    <div class="item"><b>${T('Sauvegarde')}</b><span style="${db.lastBackup&&days(db.lastBackup)<=7?'':'color:var(--warn)'}">${db.lastBackup?T('Dernière sauvegarde : {0} (il y a {1} j)',dstr(db.lastBackup),days(db.lastBackup)):T('Jamais sauvegardé.')} ${T('Si tu perds ou changes de téléphone, restaure ce fichier.')}</span></div>
+    <div class="item" style="flex-direction:row;gap:10px"><button class="btn sm" data-a="export">${T('Sauvegarder')}</button><button class="btn sm" data-a="import">${T('Restaurer')}</button></div>
   </div>
-  <p style="text-align:center;color:var(--m);font-size:13px;margin:20px">Carnet Crédit · version 2<br>Les données restent sur ce téléphone.</p>`;
+  <div class="card set" style="padding:0;overflow:hidden">
+    <div class="item"><b>${T('Zone de danger')}</b><span>${T('Efface tous les clients et opérations de ce téléphone.')}</span></div>
+    <div class="item"><button class="btn sm danger" data-a="wipe">${T('Tout effacer')}</button></div>
+  </div>
+  <p style="text-align:center;color:var(--m);font-size:13px;margin:20px">${T('Carnet Crédit · version 2<br>Les données restent sur ce téléphone.')}</p>`;
 }
 
 /* ---------- formulaires ---------- */
@@ -370,41 +680,41 @@ const num=v=>parseFloat(String(v).replace(/\s/g,'').replace(',','.'));
 function txForm(type,old){
   const c=cl(view.id);
   const base=Math.round((stats()[c.id].bal-(old?(old.t==='d'?old.a:-old.a):0))*100)/100,due=Math.max(0,base);
-  const m=modal(`<h2>${old?(type==='d'?'Modifier le crédit':'Modifier le paiement'):(type==='d'?'Nouveau crédit':'Paiement reçu')} — ${esc(c.name)}</h2>
+  const m=modal(`<h2>${T(old?(type==='d'?'Modifier le crédit':'Modifier le paiement'):(type==='d'?'Nouveau crédit':'Paiement reçu'))} — ${esc(c.name)}</h2>
   <input id="a" class="big" type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="${old?old.a:''}">
-  ${type==='p'&&due>0?`<div class="quick"><button data-full>Tout payé (${fmt(due)})</button></div>`:''}
-  <label>Note (facultatif)</label><input id="n" placeholder="Ex : sucre, huile, pain…" value="${esc(old?.n)}" autocomplete="off">
-  <label>Date</label><input id="dt" type="date" value="${old?old.d:today()}">
-  <button class="btn ${type==='d'?'debt':'pay'}" id="ok" style="width:100%">Enregistrer</button>`);
+  ${type==='p'&&due>0?`<div class="quick"><button data-full>${T('Tout payé ({0})',fmt(due))}</button></div>`:''}
+  <label>${T('Note (facultatif)')}</label><input id="n" placeholder="${T('Ex : sucre, huile, pain…')}" value="${esc(old?.n)}" autocomplete="off">
+  <label>${T('Date')}</label><input id="dt" type="date" value="${old?old.d:today()}">
+  <button class="btn ${type==='d'?'debt':'pay'}" id="ok" style="width:100%">${T('Enregistrer')}</button>`);
   setTimeout(()=>m.querySelector('#a').focus(),60);
   const full=m.querySelector('[data-full]');if(full)full.onclick=()=>{m.querySelector('#a').value=due};
   m.querySelector('#ok').onclick=()=>{
     const a=num(m.querySelector('#a').value);
-    if(!(a>0))return alert('Entre un montant supérieur à 0.');
-    if(type==='d'&&c.limit>0&&base+a>c.limit&&!confirm(`Cette opération dépasse la limite de ${fmt(c.limit)}. Continuer ?`))return;
+    if(!(a>0))return alert(T('Entre un montant supérieur à 0.'));
+    if(type==='d'&&c.limit>0&&base+a>c.limit&&!confirm(T('Cette opération dépasse la limite de {0}. Continuer ?',fmt(c.limit))))return;
     const v={a,n:m.querySelector('#n').value.trim(),d:m.querySelector('#dt').value||today()};
     if(old)Object.assign(old,v);else db.tx.push({id:uid(),c:c.id,t:type,...v});
-    save();m.remove();render();toast(old?'Opération modifiée':type==='d'?'Crédit ajouté':'Paiement enregistré');
+    save();m.remove();render();toast(T(old?'Opération modifiée':type==='d'?'Crédit ajouté':'Paiement enregistré'));
   };
 }
 
 function clientForm(c){
-  const m=modal(`<h2>${c?'Modifier le client':'Nouveau client'}</h2>
-  <label>Nom</label><input id="nm" placeholder="Ex : Ahmed" value="${esc(c?.name)}" autocomplete="off">
-  <label>Téléphone</label><input id="ph" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${esc(c?.phone)}">
-  <label>Limite de crédit (facultatif)</label><input id="lm" type="number" inputmode="decimal" min="0" placeholder="Ex : 500" value="${c?.limit||''}">
-  <button class="btn pri" id="ok" style="width:100%">Enregistrer</button>
-  ${c?'<button class="btn sm danger" id="rm" style="width:100%;margin-top:10px">Supprimer ce client</button>':''}`);
+  const m=modal(`<h2>${T(c?'Modifier le client':'Nouveau client')}</h2>
+  <label>${T('Nom')}</label><input id="nm" placeholder="${T('Ex : Ahmed')}" value="${esc(c?.name)}" autocomplete="off">
+  <label>${T('Téléphone')}</label><input id="ph" dir="ltr" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${esc(c?.phone)}">
+  <label>${T('Limite de crédit (facultatif)')}</label><input id="lm" type="number" inputmode="decimal" min="0" placeholder="${T('Ex : 500')}" value="${c?.limit||''}">
+  <button class="btn pri" id="ok" style="width:100%">${T('Enregistrer')}</button>
+  ${c?`<button class="btn sm danger" id="rm" style="width:100%;margin-top:10px">${T('Supprimer ce client')}</button>`:''}`);
   setTimeout(()=>m.querySelector('#nm').focus(),60);
   m.querySelector('#ok').onclick=()=>{
     const name=m.querySelector('#nm').value.trim(),phone=m.querySelector('#ph').value.trim(),limit=num(m.querySelector('#lm').value)||0;
-    if(!name)return alert('Le nom est obligatoire.');
+    if(!name)return alert(T('Le nom est obligatoire.'));
     if(c){c.name=name;c.phone=phone;c.limit=limit}
     else{const n={id:uid(),name,phone,limit};db.clients.push(n);view={n:'client',id:n.id}}
     save();m.remove();render();
   };
   const rm=m.querySelector('#rm');
-  if(rm)rm.onclick=()=>{if(confirm('Supprimer ce client et tout son historique ?')){
+  if(rm)rm.onclick=()=>{if(confirm(T('Supprimer ce client et tout son historique ?'))){
     db.clients=db.clients.filter(x=>x.id!==c.id);db.tx=db.tx.filter(t=>t.c!==c.id);save();m.remove();go({n:'list'})}};
 }
 
@@ -412,26 +722,25 @@ function clientForm(c){
 function waNumber(p){let d=(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d=(db.cc||'212')+d.slice(1);return d}
 function remind(id){
   const c=cl(id),b=stats()[id].bal;
-  if(!c.phone)return alert("Ajoute d'abord un numéro de téléphone pour ce client.");
-  if(b<=0)return alert('Ce client ne doit rien.');
-  const shop=db.shop?` de ${db.shop}`:'';
-  const msg=`Bonjour ${c.name}, petit rappel${shop} : votre solde est de ${fmt(b)}. Merci de passer régler quand vous pouvez. Bonne journée !`;
+  if(!c.phone)return alert(T('Ajoute d\'abord un numéro de téléphone pour ce client.'));
+  if(b<=0)return alert(T('Ce client ne doit rien.'));
+  const msg=T(db.shop?'Bonjour {0}, petit rappel de {2} : votre solde est de {1}. Merci de passer régler quand vous pouvez. Bonne journée !':'Bonjour {0}, petit rappel : votre solde est de {1}. Merci de passer régler quand vous pouvez. Bonne journée !',c.name,fmt(b).replace(/[\u2066\u2069]/g,''),db.shop);
   window.open('https://wa.me/'+waNumber(c.phone)+'?text='+encodeURIComponent(msg),'_blank');
 }
 function statement(){
   const c=cl(view.id),rows=db.tx.filter(t=>t.c===c.id).sort((a,b)=>a.d.localeCompare(b.d)||a.id.localeCompare(b.id));
   let run=0;
-  $('#print').innerHTML=`<h2>${esc(db.shop||'Relevé de compte')}</h2><p>Client : <b>${esc(c.name)}</b><br>Édité le ${dstr(new Date())}</p>
-  <table><tr><th>Date</th><th>Opération</th><th>Note</th><th>Montant</th><th>Solde</th></tr>
-  ${rows.map(t=>{run+=t.t==='d'?t.a:-t.a;return`<tr><td>${dstr(t.d)}</td><td>${t.t==='d'?'Crédit':'Paiement'}</td><td>${esc(t.n)}</td><td>${t.t==='d'?'+':'−'}${fmt(t.a)}</td><td>${fmt(run)}</td></tr>`}).join('')}</table>
-  <h3>Solde dû : ${fmt(run)}</h3>`;
+  $('#print').innerHTML=`<h2>${esc(db.shop||T('Relevé de compte'))}</h2><p>${T('Client :')} <b>${esc(c.name)}</b><br>${T('Édité le {0}',dstr(new Date()))}</p>
+  <table><tr><th>${T('Date')}</th><th>${T('Opération')}</th><th>${T('Note')}</th><th>${T('Montant')}</th><th>${T('Solde')}</th></tr>
+  ${rows.map(t=>{run+=t.t==='d'?t.a:-t.a;return`<tr><td>${dstr(t.d)}</td><td>${T(t.t==='d'?'Crédit':'Paiement')}</td><td>${esc(t.n)}</td><td>${ltr((t.t==='d'?'+':'−')+fmt(t.a))}</td><td>${fmt(run)}</td></tr>`}).join('')}</table>
+  <h3>${T('Solde dû : {0}',fmt(run))}</h3>`;
   window.print();
 }
 function exportData(){
   db.lastBackup=today();save();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,1)],{type:'application/json'}));
-  a.download='carnet-credit-'+today()+'.json';a.click();render();toast('Sauvegarde téléchargée');
+  a.download='carnet-credit-'+today()+'.json';a.click();render();toast(T('Sauvegarde téléchargée'));
 }
 async function sha(s){
   try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('carnet:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -449,26 +758,27 @@ function act(a,d){
     case'stmt':return statement();
     case'filt':filt=d.f;return paintRows();
     case'month':mois=d.k;return render();
+    case'lang':db.lang=d.l;save();return render();
     case'sort':sort=sort==='amt'?'age':sort==='age'?'az':'amt';return paintRows();
     case'edittx':{const t=db.tx.find(x=>x.id===d.id);return t&&txForm(t.t,t)}
-    case'deltx':if(confirm('Supprimer cette opération ?')){db.tx=db.tx.filter(t=>t.id!==d.id);save();render()}return;
+    case'deltx':if(confirm(T('Supprimer cette opération ?'))){db.tx=db.tx.filter(t=>t.id!==d.id);save();render()}return;
     case'export':return exportData();
     case'import':return $('#imp').click();
     case'setpin':return(async()=>{
-      const p=prompt('Choisis un code PIN de 4 à 6 chiffres :');if(p===null)return;
-      if(!/^\d{4,6}$/.test(p))return alert('Le PIN doit contenir 4 à 6 chiffres.');
-      if(prompt('Retape le PIN pour confirmer :')!==p)return alert('Les deux codes ne correspondent pas.');
-      db.pin=await sha(p);save();render();toast('PIN activé');
+      const p=prompt(T('Choisis un code PIN de 4 à 6 chiffres :'));if(p===null)return;
+      if(!/^\d{4,6}$/.test(p))return alert(T('Le PIN doit contenir 4 à 6 chiffres.'));
+      if(prompt(T('Retape le PIN pour confirmer :'))!==p)return alert(T('Les deux codes ne correspondent pas.'));
+      db.pin=await sha(p);save();render();toast(T('PIN activé'));
     })();
-    case'rmpin':if(confirm('Retirer le code PIN ?')){db.pin='';save();render()}return;
-    case'wipe':if(confirm('Effacer TOUTES les données ? Pense à sauvegarder avant.')&&confirm('Dernière confirmation : tout effacer ?')){
-      const keep={shop:db.shop,cc:db.cc,cur:db.cur};db=Object.assign(JSON.parse(JSON.stringify(DEF)),keep);save();go({n:'list'})}return;
+    case'rmpin':if(confirm(T('Retirer le code PIN ?'))){db.pin='';save();render()}return;
+    case'wipe':if(confirm(T('Effacer TOUTES les données ? Pense à sauvegarder avant.'))&&confirm(T('Dernière confirmation : tout effacer ?'))){
+      const keep={shop:db.shop,cc:db.cc,cur:db.cur,lang:db.lang};db=Object.assign(JSON.parse(JSON.stringify(DEF)),keep);save();go({n:'list'})}return;
     case'unlock':return(async()=>{
       const v=$('#pin').value;
-      if(await sha(v)===db.pin){unlocked=true;render()}else{$('#pin').value='';$('#pin').placeholder='Code faux';$('#pin').focus()}
+      if(await sha(v)===db.pin){unlocked=true;render()}else{$('#pin').value='';$('#pin').placeholder=T('Code faux');$('#pin').focus()}
     })();
-    case'forgot':if(confirm("Sans le PIN, la seule solution est d'effacer les données de ce téléphone (tu pourras ensuite restaurer ta sauvegarde). Effacer ?")){
-      db=JSON.parse(JSON.stringify(DEF));save();unlocked=true;render()}return;
+    case'forgot':if(confirm(T('Sans le PIN, la seule solution est d\'effacer les données de ce téléphone (tu pourras ensuite restaurer ta sauvegarde). Effacer ?'))){
+      db=Object.assign(JSON.parse(JSON.stringify(DEF)),{lang:db.lang});save();unlocked=true;render()}return;
   }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el)act(el.dataset.a,el.dataset)});
@@ -479,7 +789,7 @@ document.addEventListener('change',e=>{
   let v=e.target.value.trim();
   if(k==='cc')v=v.replace(/\D/g,'');
   if(k==='cur'&&!v)v='DH';
-  db[k]=v;save();toast('Enregistré');
+  db[k]=v;save();toast(T('Enregistré'));
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pin')act('unlock',{})});
 $('#imp').onchange=e=>{
@@ -487,15 +797,15 @@ $('#imp').onchange=e=>{
   const r=new FileReader();
   r.onload=()=>{try{
     const d=JSON.parse(r.result);if(!Array.isArray(d.clients)||!Array.isArray(d.tx))throw 0;
-    if(confirm('Remplacer toutes les données actuelles par cette sauvegarde ?')){db=Object.assign({},DEF,d);save();go({n:'list'});toast('Données restaurées')}
-  }catch(_){alert('Fichier de sauvegarde invalide.')}};
+    if(confirm(T('Remplacer toutes les données actuelles par cette sauvegarde ?'))){db=Object.assign({},DEF,{lang:db.lang},d);save();go({n:'list'});toast(T('Données restaurées'))}
+  }catch(_){alert(T('Fichier de sauvegarde invalide.'))}};
   r.readAsText(f);e.target.value='';
 };
 
 function renderLock(){
-  $('#app').innerHTML=`<div class="lock"><img src="icon.svg" alt=""><h2 style="margin:0">Carnet Crédit</h2><p style="margin:0;color:var(--m)">Entre ton code PIN</p>
-  <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><button class="btn pri" data-a="unlock">Ouvrir</button>
-  <button class="link" data-a="forgot">PIN oublié ?</button></div>`;
+  $('#app').innerHTML=`<div class="lock"><img src="icon.svg" alt=""><h2 style="margin:0">${T('Carnet Crédit')}</h2><p style="margin:0;color:var(--m)">${T('Entre ton code PIN')}</p>
+  <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><button class="btn pri" data-a="unlock">${T('Ouvrir')}</button>
+  <button class="link" data-a="forgot">${T('PIN oublié ?')}</button></div>`;
   setTimeout(()=>{const p=$('#pin');if(p)p.focus()},60);
 }
 
