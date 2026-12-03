@@ -86,6 +86,12 @@ button{cursor:pointer}
 .wa{flex:none;background:#25d366;color:#fff;border:0;border-radius:10px;padding:9px 12px;font-weight:700;font-size:13px}
 .fab{position:fixed;bottom:86px;right:max(16px,calc(50% - 244px));background:var(--p);color:#fff;border:0;border-radius:999px;padding:16px 22px;font-size:16px;font-weight:700;box-shadow:0 8px 22px rgba(15,118,110,.45);z-index:4}
 
+.hd .sub.tap{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:6px 14px;cursor:pointer}
+.hd .sub.tap:active{background:rgba(255,255,255,.3)}
+.fc.sort{border-style:dashed}
+.wa.ic{width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center}
+.wa svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
 /* historique */
 .sec{padding:20px 20px 6px;font-weight:700;color:var(--m);font-size:13px;text-transform:uppercase;letter-spacing:.5px}
 .tx .dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none}
@@ -144,7 +150,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stro
 <script>
 const KEY='carnet_v1';
 const DEF={clients:[],tx:[],shop:'',cc:'212',cur:'DH',pin:'',lastBackup:''};
-let db=load(), view={n:'list'}, q='', filt='all', unlocked=false;
+let db=load(), view={n:'list'}, q='', filt='all', sort='amt', unlocked=false;
 
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.clients)&&Array.isArray(d.tx))return Object.assign({},DEF,d)}catch(e){}
@@ -181,6 +187,7 @@ const isOver=(c,s)=>c.limit>0&&s.bal>c.limit;
 
 /* ---------- icônes ---------- */
 const IC={
+  chat:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
   users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   chart:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'
@@ -204,30 +211,39 @@ function navV(){
 function listV(S){
   const total=db.clients.reduce((s,c)=>s+Math.max(0,S[c.id].bal),0);
   const owing=db.clients.filter(c=>S[c.id].bal>0).length;
-  const needBackup=db.tx.length>0&&(!db.lastBackup||days(db.lastBackup)>7);
+  const bd=db.lastBackup?days(db.lastBackup):null;
+  const needBackup=db.tx.length>0&&(bd===null||bd>7);
   return`<div class="hd"><div class="top"><h1>${esc(db.shop)||'Mon carnet de crédit'}</h1></div>
   <div class="lbl">On me doit en tout</div><div class="big">${fmt(total)}</div>
-  <div class="sub">${owing} client${owing>1?'s':''} avec une dette</div></div>
-  ${needBackup?`<div class="banner"><span>Pense à sauvegarder tes données.</span><button data-a="export">Sauvegarder</button></div>`:''}
+  <div class="sub tap" data-a="filt" data-f="debt">${owing} client${owing>1?'s':''} avec une dette ›</div></div>
+  ${needBackup?`<div class="banner"><span>${bd===null?"Tu n'as jamais sauvegardé tes données.":`Dernière sauvegarde il y a ${bd} jours.`}</span><button data-a="export">Sauvegarder</button></div>`:''}
   <input class="search" id="q" placeholder="Rechercher un client…" value="${esc(q)}" autocomplete="off">
   <div class="chips" id="chips"></div>
   <div class="list" id="rows"></div>
   <button class="fab" data-a="add">+ Client</button>`;
 }
+const SORTS={amt:'Montant',age:'Ancienneté',az:'A–Z'};
 function paintRows(){
   const S=stats(),s0=q.trim().toLowerCase();
   const F={all:()=>true,debt:c=>S[c.id].bal>0,late:c=>isLate(S[c.id]),paid:c=>S[c.id].bal<=0};
+  const CMP={
+    amt:(a,b)=>S[b.id].bal-S[a.id].bal||a.name.localeCompare(b.name),
+    age:(a,b)=>idleDays(S[b.id])-idleDays(S[a.id])||S[b.id].bal-S[a.id].bal||a.name.localeCompare(b.name),
+    az:(a,b)=>a.name.localeCompare(b.name)
+  };
   const cnt=k=>db.clients.filter(F[k]).length;
   const labels={all:'Tous',debt:'Doivent',late:'En retard',paid:'Soldés'};
-  $('#chips').innerHTML=Object.keys(labels).map(k=>`<button class="fc ${filt===k?'on':''}" data-a="filt" data-f="${k}">${labels[k]} · ${cnt(k)}</button>`).join('');
+  const sortBtn=db.clients.length>10?`<button class="fc sort" data-a="sort">⇅ ${SORTS[sort]}</button>`:'';
+  $('#chips').innerHTML=sortBtn+Object.keys(labels).map(k=>`<button class="fc ${filt===k?'on':''}" data-a="filt" data-f="${k}">${labels[k]} · ${cnt(k)}</button>`).join('');
   const list=db.clients.filter(F[filt]).filter(c=>!s0||c.name.toLowerCase().includes(s0)||(c.phone||'').includes(s0))
-    .sort((a,b)=>S[b.id].bal-S[a.id].bal||a.name.localeCompare(b.name));
+    .sort(db.clients.length>10?CMP[sort]:CMP.amt);
   $('#rows').innerHTML=list.length?list.map(c=>{
     const s=S[c.id],late=isLate(s),over=isOver(c,s);
     let sub=c.phone||'';
     if(s.bal>0)sub=late?`Sans paiement depuis ${idleDays(s)} j`:(s.lastPay?`Dernier paiement : ${dstr(s.lastPay)}`:'Aucun paiement');
+    const wa=s.bal>0&&c.phone?`<button class="wa ic" data-a="wa" data-id="${c.id}" aria-label="Rappel WhatsApp">${svg('chat')}</button>`:'';
     return`<div class="row" data-a="open" data-id="${c.id}">${avatar(c)}<div class="info"><div class="nm">${esc(c.name)}</div><div class="ss ${late?'late':''}">${esc(sub)}</div></div>
-    <div class="amt ${s.bal>0?'bad':'ok'}">${fmt(s.bal)}${over?'<br><span class="chip bad">Limite dépassée</span>':late?'<br><span class="chip warn">En retard</span>':''}</div></div>`;
+    <div class="amt ${s.bal>0?'bad':'ok'}">${fmt(s.bal)}${over?'<br><span class="chip bad">Limite dépassée</span>':late?'<br><span class="chip warn">En retard</span>':''}</div>${wa}</div>`;
   }).join(''):`<div class="empty">${db.clients.length?'Aucun client dans cette liste.':'Aucun client pour l\'instant.<br>Appuie sur <b>+ Client</b> pour commencer.'}</div>`;
 }
 
@@ -296,7 +312,7 @@ function setV(){
     <div class="item" style="flex-direction:row;gap:10px"><button class="btn sm" data-a="setpin">${db.pin?'Changer le PIN':'Activer un PIN'}</button>${db.pin?'<button class="btn sm danger" data-a="rmpin">Retirer</button>':''}</div>
   </div>
   <div class="card set" style="padding:0;overflow:hidden">
-    <div class="item"><b>Sauvegarde</b><span>${db.lastBackup?'Dernière sauvegarde : '+dstr(db.lastBackup):'Jamais sauvegardé.'} Si tu perds ou changes de téléphone, restaure ce fichier.</span></div>
+    <div class="item"><b>Sauvegarde</b><span style="${db.lastBackup&&days(db.lastBackup)<=7?'':'color:var(--warn)'}">${db.lastBackup?`Dernière sauvegarde : ${dstr(db.lastBackup)} (il y a ${days(db.lastBackup)} j)`:'Jamais sauvegardé.'} Si tu perds ou changes de téléphone, restaure ce fichier.</span></div>
     <div class="item" style="flex-direction:row;gap:10px"><button class="btn sm" data-a="export">Sauvegarder</button><button class="btn sm" data-a="import">Restaurer</button></div>
   </div>
   <div class="card set" style="padding:0;overflow:hidden">
@@ -397,6 +413,7 @@ function act(a,d){
     case'wa':return remind(d.id||view.id);
     case'stmt':return statement();
     case'filt':filt=d.f;return paintRows();
+    case'sort':sort=sort==='amt'?'age':sort==='age'?'az':'amt';return paintRows();
     case'deltx':if(confirm('Supprimer cette opération ?')){db.tx=db.tx.filter(t=>t.id!==d.id);save();render()}return;
     case'export':return exportData();
     case'import':return $('#imp').click();
