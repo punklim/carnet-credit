@@ -113,6 +113,15 @@ button{cursor:pointer}
 .hbar i{display:block;height:100%;background:var(--bad);border-radius:6px}
 .hbar.g i{background:var(--ok)}
 
+.chart .m{cursor:pointer;border-radius:10px}
+.chart .m.on{background:var(--bg)}
+.chart .m.on small{color:var(--t);font-weight:800}
+.mval{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:13px;font-weight:700}
+.mval b{width:100%}
+.mval .bad,.cmp.bad,.mh .bad{color:var(--bad)}.mval .ok,.cmp.ok,.mh .ok{color:var(--ok)}
+.cmp{font-size:12px;font-weight:700;color:var(--m);margin-top:6px}
+.mh{display:flex;justify-content:space-between;margin-top:14px;padding-bottom:4px;font-weight:700;font-size:14px}
+
 /* formulaires */
 .modal{position:fixed;inset:0;background:rgba(2,6,23,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
@@ -152,7 +161,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stro
 <script>
 const KEY='carnet_v1';
 const DEF={clients:[],tx:[],shop:'',cc:'212',cur:'DH',pin:'',lastBackup:''};
-let db=load(), view={n:'list'}, q='', filt='all', sort='amt', unlocked=false;
+let db=load(), view={n:'list'}, q='', filt='all', sort='amt', mois='', unlocked=false;
 
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.clients)&&Array.isArray(d.tx))return Object.assign({},DEF,d)}catch(e){}
@@ -249,6 +258,15 @@ function paintRows(){
   }).join(''):`<div class="empty">${db.clients.length?'Aucun client dans cette liste.':'Aucun client pour l\'instant.<br>Appuie sur <b>+ Client</b> pour commencer.'}</div>`;
 }
 
+function monthDetail(m){
+  const per={};
+  db.tx.filter(x=>x.d.startsWith(m.k)).forEach(x=>{const p=per[x.c]||(per[x.c]={d:0,p:0});p[x.t]+=x.a});
+  const bloc=(t,titre,cls,signe)=>{
+    const l=db.clients.filter(c=>per[c.id]&&per[c.id][t]>0).sort((a,b)=>per[b.id][t]-per[a.id][t]);
+    return`<div class="mh"><span>${titre}</span><b class="${cls}">${fmt(t==='d'?m.c:m.p)}</b></div>${l.length?l.map(c=>`<div class="row" data-a="open" data-id="${c.id}" style="padding:10px 0">${avatar(c)}<div class="info"><div class="nm">${esc(c.name)}</div></div><div class="amt ${cls}">${signe}${fmt(per[c.id][t])}</div></div>`).join(''):'<div class="ss">Personne ce mois-là.</div>'}`;
+  };
+  return`<div class="card"><h2>Détail : ${m.long}</h2>${bloc('d','Ont pris à crédit','bad','+')}${bloc('p','Ont payé','ok','−')}</div>`;
+}
 function dashV(S){
   const now=new Date(),mk=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
   const total=db.clients.reduce((s,c)=>s+Math.max(0,S[c.id].bal),0);
@@ -258,8 +276,17 @@ function dashV(S){
   for(let i=5;i>=0;i--){
     const d=new Date(now.getFullYear(),now.getMonth()-i,1);
     const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-    months.push({k,l:d.toLocaleDateString('fr-FR',{month:'short'}).replace('.',''),c:sum('d',k),p:sum('p',k)});
+    months.push({k,long:d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),l:d.toLocaleDateString('fr-FR',{month:'short'}).replace('.',''),c:sum('d',k),p:sum('p',k)});
   }
+  const sel=months.find(m=>m.k===mois)||months[5];
+  // même période du mois précédent, pour ne pas comparer un mois entamé à un mois complet
+  const prev=months[4],jour=now.getDate();
+  const delta=(t,bonSiHausse)=>{
+    const a=sum(t,mk),b=db.tx.filter(x=>x.t===t&&x.d.startsWith(prev.k)&&+x.d.slice(8)<=jour).reduce((s,x)=>s+x.a,0);
+    if(!b)return'<div class="cmp">Rien à comparer</div>';
+    const pc=Math.round((a-b)/b*100),cls=!pc?'':(pc>0)===bonSiHausse?'ok':'bad';
+    return`<div class="cmp ${cls}">${pc>0?'+':''}${pc} % vs ${jour===1?'le 1er':'1–'+jour} ${prev.l}</div>`;
+  };
   const mx=Math.max(1,...months.flatMap(m=>[m.c,m.p]));
   const top=[...debtors].sort((a,b)=>S[b.id].bal-S[a.id].bal).slice(0,5);
   const topMax=top.length?S[top[0].id].bal:1;
@@ -272,13 +299,15 @@ function dashV(S){
   <div class="lbl">Total des dettes</div><div class="big">${fmt(total)}</div>
   <div class="sub">${debtors.length} débiteur${debtors.length>1?'s':''} · moyenne ${fmt(avg)}</div></div>
   <div class="grid2">
-    <div class="card kpi"><div class="v bad">${fmt(sum('d',mk))}</div><div class="l">Crédits ce mois</div></div>
-    <div class="card kpi"><div class="v ok">${fmt(sum('p',mk))}</div><div class="l">Encaissé ce mois</div></div>
+    <div class="card kpi"><div class="v bad">${fmt(sum('d',mk))}</div><div class="l">Crédits ce mois</div>${delta('d',false)}</div>
+    <div class="card kpi"><div class="v ok">${fmt(sum('p',mk))}</div><div class="l">Encaissé ce mois</div>${delta('p',true)}</div>
   </div>
   ${lateTotal>0?`<div class="banner"><span><b>${fmt(lateTotal)}</b> sans paiement depuis plus de 30 jours.</span></div>`:''}
-  <div class="card"><h2>6 derniers mois</h2>
-    <div class="chart">${months.map(m=>`<div class="m"><div class="bars"><i class="c" style="height:${Math.round(m.c/mx*96)}px"></i><i class="p" style="height:${Math.round(m.p/mx*96)}px"></i></div><small>${m.l}</small></div>`).join('')}</div>
+  <div class="card"><h2>6 derniers mois <small>· touche un mois</small></h2>
+    <div class="chart">${months.map(m=>`<div class="m ${m===sel?'on':''}" data-a="month" data-k="${m.k}"><div class="bars"><i class="c" style="height:${Math.round(m.c/mx*96)}px"></i><i class="p" style="height:${Math.round(m.p/mx*96)}px"></i></div><small>${m.l}</small></div>`).join('')}</div>
+    <div class="mval"><b>${sel.long}</b><span class="bad">Crédits : ${fmt(sel.c)}</span><span class="ok">Paiements : ${fmt(sel.p)}</span></div>
     <div class="legend"><span><b style="background:var(--bad)"></b>Crédits</span><span><b style="background:var(--ok)"></b>Paiements</span></div></div>
+  ${monthDetail(sel)}
   <div class="card"><h2>Plus grosses dettes</h2>
     ${top.length?top.map(c=>`<div data-a="open" data-id="${c.id}" style="margin-bottom:14px;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:10px"><span class="nm">${esc(c.name)}</span><b>${fmt(S[c.id].bal)}</b></div><div class="hbar"><i style="width:${Math.max(4,S[c.id].bal/topMax*100)}%"></i></div></div>`).join(''):'<div class="empty" style="padding:10px">Personne ne te doit rien.</div>'}</div>
   ${late.length?`<div class="card"><h2>À relancer <small>· plus de 30 jours</small></h2>${late.map(c=>`<div class="row" style="padding:10px 0">${avatar(c)}<div class="info"><div class="nm">${esc(c.name)}</div><div class="ss late">${idleDays(S[c.id])} j · ${fmt(S[c.id].bal)}</div></div><button class="wa" data-a="wa" data-id="${c.id}">WhatsApp</button></div>`).join('')}</div>`:''}
@@ -419,6 +448,7 @@ function act(a,d){
     case'wa':return remind(d.id||view.id);
     case'stmt':return statement();
     case'filt':filt=d.f;return paintRows();
+    case'month':mois=d.k;return render();
     case'sort':sort=sort==='amt'?'age':sort==='age'?'az':'amt';return paintRows();
     case'edittx':{const t=db.tx.find(x=>x.id===d.id);return t&&txForm(t.t,t)}
     case'deltx':if(confirm('Supprimer cette opération ?')){db.tx=db.tx.filter(t=>t.id!==d.id);save();render()}return;
