@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>Carnet Crédit</title>
+<style>
+:root{--g:#0f766e;--gl:#ccfbf1;--r:#b91c1c;--rl:#fee2e2;--t:#111827;--m:#6b7280;--b:#e5e7eb;--bg:#f3f4f6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--t);font-size:17px}
+#app{max-width:520px;margin:0 auto;min-height:100vh;background:#fff;position:relative;padding-bottom:90px}
+header{background:var(--g);color:#fff;padding:18px 16px 16px}
+header h1{margin:0;font-size:18px;font-weight:600;opacity:.9}
+.total{font-size:34px;font-weight:700;margin-top:4px}
+.sub{font-size:14px;opacity:.85}
+.back{background:none;border:0;color:#fff;font-size:16px;padding:0 0 8px;cursor:pointer}
+.search{width:calc(100% - 24px);margin:12px;padding:13px 14px;border:1px solid var(--b);border-radius:12px;font-size:17px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--b);cursor:pointer}
+.row:active{background:var(--bg)}
+.nm{font-weight:600}.ph{font-size:13px;color:var(--m)}
+.bal{font-weight:700;color:var(--r)}.bal.ok{color:var(--g)}
+.fab{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:min(488px,calc(100% - 32px));background:var(--g);color:#fff;border:0;border-radius:16px;padding:17px;font-size:18px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.btns{display:flex;gap:10px;padding:14px 12px 4px}
+.btn{flex:1;border:0;border-radius:14px;padding:18px 8px;font-size:17px;font-weight:700;cursor:pointer}
+.btn.debt{background:var(--rl);color:var(--r)}.btn.pay{background:var(--gl);color:var(--g)}
+.btn.sec{background:var(--bg);color:var(--t);font-weight:600;padding:13px 8px;font-size:15px}
+.tx{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--b)}
+.tx small{color:var(--m);display:block;font-size:13px}
+.tx .a{font-weight:700}.tx .a.d{color:var(--r)}.tx .a.p{color:var(--g)}
+.del{background:none;border:0;color:var(--m);font-size:20px;cursor:pointer;padding:0 0 0 10px}
+.empty{padding:40px 20px;text-align:center;color:var(--m)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 16px 24px}
+.sheet h2{margin:0 0 12px;font-size:20px}
+.sheet input{width:100%;padding:15px;border:1px solid var(--b);border-radius:12px;font-size:20px;margin-bottom:10px}
+.sheet .big{font-size:30px;font-weight:700;text-align:center}
+.foot{padding:16px;display:flex;gap:10px}
+#print{display:none}
+@media print{#app,.modal{display:none!important}#print{display:block;padding:20px;font-family:system-ui,sans-serif}
+#print table{width:100%;border-collapse:collapse}#print td,#print th{border-bottom:1px solid #ccc;padding:6px;text-align:left}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="print"></div>
+<input type="file" id="imp" accept="application/json" hidden>
+<script>
+const KEY='carnet_v1';
+let db=load(), view={n:'list'}, q='';
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.clients)return d}catch(e){}return{clients:[],tx:[],shop:'',cc:'212'}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert("Impossible d'enregistrer : stockage plein ou bloqué.")}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('fr-FR')+' DH';
+const bal=id=>db.tx.filter(t=>t.c===id).reduce((s,t)=>s+(t.t==='d'?t.a:-t.a),0);
+const dstr=d=>new Date(d).toLocaleDateString('fr-FR');
+const today=()=>new Date().toISOString().slice(0,10);
+const $=s=>document.querySelector(s);
+
+function render(){view.n==='list'?renderList():renderClient(view.id)}
+
+function renderList(){
+  const total=db.clients.reduce((s,c)=>s+Math.max(0,bal(c.id)),0);
+  const owing=db.clients.filter(c=>bal(c.id)>0).length;
+  $('#app').innerHTML=`
+  <header><h1>${esc(db.shop)||'Mon carnet de crédit'}</h1><div class="sub">On me doit en tout</div>
+  <div class="total">${fmt(total)}</div><div class="sub">${owing} client(s) avec une dette</div></header>
+  <input class="search" id="q" placeholder="Rechercher un client…" value="${esc(q)}">
+  <div id="rows"></div>
+  <div class="foot"><button class="btn sec" id="exp">Sauvegarder</button><button class="btn sec" id="imb">Restaurer</button><button class="btn sec" id="set">Boutique</button></div>
+  <button class="fab" id="add">+ Nouveau client</button>`;
+  paintRows();
+  $('#q').oninput=e=>{q=e.target.value;paintRows()};
+  $('#add').onclick=()=>clientForm();
+  $('#exp').onclick=exportData;
+  $('#imb').onclick=()=>$('#imp').click();
+  $('#set').onclick=()=>{const v=prompt('Nom de ta boutique (apparaît dans les rappels) :',db.shop);if(v!==null){db.shop=v.trim();save();render()}};
+}
+function paintRows(){
+  const s=q.trim().toLowerCase();
+  const list=db.clients.filter(c=>!s||c.name.toLowerCase().includes(s)||(c.phone||'').includes(s)).sort((a,b)=>bal(b.id)-bal(a.id));
+  $('#rows').innerHTML=list.length?list.map(c=>{const b=bal(c.id);return`<div class="row" data-id="${c.id}"><div><div class="nm">${esc(c.name)}</div><div class="ph">${esc(c.phone||'')}</div></div><div class="bal ${b<=0?'ok':''}">${fmt(b)}</div></div>`}).join(''):`<div class="empty">${db.clients.length?'Aucun résultat.':'Aucun client pour l\'instant.<br>Appuie sur « Nouveau client » pour commencer.'}</div>`;
+  document.querySelectorAll('.row').forEach(r=>r.onclick=()=>{view={n:'client',id:r.dataset.id};render()});
+}
+
+function renderClient(id){
+  const c=db.clients.find(x=>x.id===id);if(!c){view={n:'list'};return render()}
+  const b=bal(id), txs=db.tx.filter(t=>t.c===id).sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id));
+  $('#app').innerHTML=`
+  <header><button class="back" id="bk">← Retour</button><h1>${esc(c.name)}</h1><div class="sub">${esc(c.phone||'Pas de téléphone')}</div>
+  <div class="sub" style="margin-top:8px">${b>0?'Il me doit':'Solde'}</div><div class="total">${fmt(b)}</div></header>
+  <div class="btns"><button class="btn debt" id="d">+ Crédit</button><button class="btn pay" id="p">− Paiement</button></div>
+  <div class="btns"><button class="btn sec" id="wa">Rappel WhatsApp</button><button class="btn sec" id="pr">Relevé PDF</button><button class="btn sec" id="ed">Modifier</button></div>
+  <div style="padding:12px 16px 4px;font-weight:600;color:var(--m)">Historique</div>
+  ${txs.length?txs.map(t=>`<div class="tx"><div><div>${t.t==='d'?'Crédit':'Paiement'}</div><small>${dstr(t.d)}${t.n?' · '+esc(t.n):''}</small></div><div><span class="a ${t.t}">${t.t==='d'?'+':'−'}${fmt(t.a)}</span><button class="del" data-t="${t.id}" title="Supprimer">✕</button></div></div>`).join(''):'<div class="empty">Aucune opération.</div>'}`;
+  $('#bk').onclick=()=>{view={n:'list'};render()};
+  $('#d').onclick=()=>txForm(id,'d');
+  $('#p').onclick=()=>txForm(id,'p');
+  $('#ed').onclick=()=>clientForm(c);
+  $('#pr').onclick=()=>statement(c);
+  $('#wa').onclick=()=>remind(c);
+  document.querySelectorAll('.del').forEach(x=>x.onclick=()=>{if(confirm('Supprimer cette opération ?')){db.tx=db.tx.filter(t=>t.id!==x.dataset.t);save();render()}});
+}
+
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;m.onclick=e=>{if(e.target===m)m.remove()};document.body.appendChild(m);return m}
+
+function txForm(cid,type){
+  const m=modal(`<h2>${type==='d'?'Nouveau crédit':'Paiement reçu'}</h2>
+  <input id="a" class="big" type="number" inputmode="decimal" step="any" min="0" placeholder="Montant (DH)">
+  <input id="n" placeholder="Note (facultatif)"><input id="dt" type="date" value="${today()}">
+  <button class="btn ${type==='d'?'debt':'pay'}" id="ok" style="width:100%">Enregistrer</button>`);
+  setTimeout(()=>m.querySelector('#a').focus(),50);
+  m.querySelector('#ok').onclick=()=>{
+    const a=parseFloat(m.querySelector('#a').value.replace(',','.'));
+    if(!(a>0))return alert('Entre un montant supérieur à 0.');
+    db.tx.push({id:uid(),c:cid,t:type,a,n:m.querySelector('#n').value.trim(),d:m.querySelector('#dt').value||today()});
+    save();m.remove();render();
+  };
+}
+
+function clientForm(c){
+  const m=modal(`<h2>${c?'Modifier le client':'Nouveau client'}</h2>
+  <input id="nm" placeholder="Nom" value="${esc(c?.name)}"><input id="ph" type="tel" inputmode="tel" placeholder="Téléphone (06…)" value="${esc(c?.phone)}">
+  <button class="btn pay" id="ok" style="width:100%">Enregistrer</button>
+  ${c?'<button class="btn sec" id="rm" style="width:100%;margin-top:10px;color:#b91c1c">Supprimer ce client</button>':''}`);
+  setTimeout(()=>m.querySelector('#nm').focus(),50);
+  m.querySelector('#ok').onclick=()=>{
+    const name=m.querySelector('#nm').value.trim(),phone=m.querySelector('#ph').value.trim();
+    if(!name)return alert('Le nom est obligatoire.');
+    if(c){c.name=name;c.phone=phone}else{const n={id:uid(),name,phone};db.clients.push(n);view={n:'client',id:n.id}}
+    save();m.remove();render();
+  };
+  const rm=m.querySelector('#rm');
+  if(rm)rm.onclick=()=>{if(confirm('Supprimer ce client et tout son historique ?')){db.clients=db.clients.filter(x=>x.id!==c.id);db.tx=db.tx.filter(t=>t.c!==c.id);save();m.remove();view={n:'list'};render()}};
+}
+
+function waNumber(p){let d=(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d=db.cc+d.slice(1);return d}
+function remind(c){
+  const b=bal(c.id);
+  if(!c.phone)return alert('Ajoute d\'abord un numéro de téléphone.');
+  if(b<=0)return alert('Ce client ne doit rien.');
+  const shop=db.shop?` de ${db.shop}`:'';
+  const msg=`Bonjour ${c.name}, petit rappel${shop} : votre solde est de ${fmt(b)}. Merci de passer régler quand vous pouvez. Bonne journée !`;
+  window.open('https://wa.me/'+waNumber(c.phone)+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+function statement(c){
+  const rows=db.tx.filter(t=>t.c===c.id).sort((a,b)=>a.d.localeCompare(b.d));
+  $('#print').innerHTML=`<h2>${esc(db.shop||'Relevé de compte')}</h2><p>Client : <b>${esc(c.name)}</b><br>Édité le ${dstr(new Date())}</p>
+  <table><tr><th>Date</th><th>Opération</th><th>Note</th><th>Montant</th></tr>
+  ${rows.map(t=>`<tr><td>${dstr(t.d)}</td><td>${t.t==='d'?'Crédit':'Paiement'}</td><td>${esc(t.n)}</td><td>${t.t==='d'?'+':'−'}${fmt(t.a)}</td></tr>`).join('')}</table>
+  <h3>Solde dû : ${fmt(bal(c.id))}</h3>`;
+  window.print();
+}
+
+function exportData(){
+  const blob=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='carnet-credit-'+today()+'.json';a.click();
+}
+$('#imp').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.clients||!d.tx)throw 0;if(confirm('Remplacer toutes les données actuelles par cette sauvegarde ?')){db=d;save();view={n:'list'};render()}}catch(_){alert('Fichier de sauvegarde invalide.')}};
+  r.readAsText(f);e.target.value='';
+};
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+render();
+</script>
+</body>
+</html>
