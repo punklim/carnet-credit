@@ -98,6 +98,8 @@ button{cursor:pointer}
 .tx .dot.d{background:var(--badl);color:var(--bad)}.tx .dot.p{background:var(--okl);color:var(--ok)}
 .tx .del{background:none;border:0;color:var(--m);font-size:18px;padding:6px 4px 6px 10px}
 
+.tx .after{font-size:12px;font-weight:500;color:var(--m);margin-top:2px}
+
 /* graphiques */
 .chart{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;height:120px;padding-top:6px}
 .chart .m{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
@@ -289,6 +291,8 @@ function clientV(S){
   if(!c){view={n:'list'};return listV(S)}
   const s=S[c.id];
   const txs=db.tx.filter(t=>t.c===c.id).sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id));
+  const after={};let run=0;
+  [...txs].reverse().forEach(t=>{run=Math.round((run+(t.t==='d'?t.a:-t.a))*100)/100;after[t.id]=run});
   const pct=c.limit>0?Math.min(100,Math.max(0,s.bal/c.limit*100)):0;
   return`<div class="hd"><div class="top"><button class="back" data-a="nav" data-v="list">← Retour</button><span class="mini">${esc(c.phone||'Pas de numéro')}</span></div>
   <h1 style="margin-top:14px;font-size:20px">${esc(c.name)}</h1>
@@ -296,8 +300,8 @@ function clientV(S){
   ${c.limit>0?`<div class="lim">Limite de crédit : ${fmt(c.limit)}${s.bal>c.limit?' — <b>dépassée</b>':''}<div class="bar ${s.bal>c.limit?'over':''}"><i style="width:${pct}%"></i></div></div>`:''}</div>
   <div class="btns"><button class="btn debt" data-a="tx" data-t="d">+ Crédit</button><button class="btn pay" data-a="tx" data-t="p">− Paiement</button></div>
   <div class="btns"><button class="btn sm" data-a="wa" data-id="${c.id}">Rappel WhatsApp</button><button class="btn sm" data-a="stmt">Relevé PDF</button><button class="btn sm" data-a="edit">Modifier</button></div>
-  <div class="sec">Historique</div>
-  <div class="list">${txs.length?txs.map(t=>`<div class="row tx"><div class="dot ${t.t}">${t.t==='d'?'+':'−'}</div><div class="info"><div class="nm">${t.t==='d'?'Crédit':'Paiement'}</div><div class="ss">${dstr(t.d)}${t.n?' · '+esc(t.n):''}</div></div><div class="amt ${t.t==='d'?'bad':'ok'}">${t.t==='d'?'+':'−'}${fmt(t.a)}</div><button class="del" data-a="deltx" data-id="${t.id}" aria-label="Supprimer">✕</button></div>`).join(''):'<div class="empty">Aucune opération.</div>'}</div>`;
+  <div class="sec">Historique${txs.length?' · appuie pour modifier':''}</div>
+  <div class="list">${txs.length?txs.map(t=>`<div class="row tx" data-a="edittx" data-id="${t.id}"><div class="dot ${t.t}">${t.t==='d'?'+':'−'}</div><div class="info"><div class="nm">${t.t==='d'?'Crédit':'Paiement'}</div><div class="ss">${dstr(t.d)}${t.n?' · '+esc(t.n):''}</div></div><div class="amt ${t.t==='d'?'bad':'ok'}">${t.t==='d'?'+':'−'}${fmt(t.a)}<div class="after">Solde : ${fmt(after[t.id])}</div></div><button class="del" data-a="deltx" data-id="${t.id}" aria-label="Supprimer">✕</button></div>`).join(''):'<div class="empty">Aucune opération.</div>'}</div>`;
 }
 
 function setV(){
@@ -334,22 +338,24 @@ function toast(t){
 }
 const num=v=>parseFloat(String(v).replace(/\s/g,'').replace(',','.'));
 
-function txForm(type){
-  const c=cl(view.id),S=stats()[c.id],due=Math.max(0,S.bal);
-  const m=modal(`<h2>${type==='d'?'Nouveau crédit':'Paiement reçu'} — ${esc(c.name)}</h2>
-  <input id="a" class="big" type="number" inputmode="decimal" step="any" min="0" placeholder="0">
+function txForm(type,old){
+  const c=cl(view.id);
+  const base=Math.round((stats()[c.id].bal-(old?(old.t==='d'?old.a:-old.a):0))*100)/100,due=Math.max(0,base);
+  const m=modal(`<h2>${old?(type==='d'?'Modifier le crédit':'Modifier le paiement'):(type==='d'?'Nouveau crédit':'Paiement reçu')} — ${esc(c.name)}</h2>
+  <input id="a" class="big" type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="${old?old.a:''}">
   ${type==='p'&&due>0?`<div class="quick"><button data-full>Tout payé (${fmt(due)})</button></div>`:''}
-  <label>Note (facultatif)</label><input id="n" placeholder="Ex : sucre, huile, pain…" autocomplete="off">
-  <label>Date</label><input id="dt" type="date" value="${today()}">
+  <label>Note (facultatif)</label><input id="n" placeholder="Ex : sucre, huile, pain…" value="${esc(old?.n)}" autocomplete="off">
+  <label>Date</label><input id="dt" type="date" value="${old?old.d:today()}">
   <button class="btn ${type==='d'?'debt':'pay'}" id="ok" style="width:100%">Enregistrer</button>`);
   setTimeout(()=>m.querySelector('#a').focus(),60);
   const full=m.querySelector('[data-full]');if(full)full.onclick=()=>{m.querySelector('#a').value=due};
   m.querySelector('#ok').onclick=()=>{
     const a=num(m.querySelector('#a').value);
     if(!(a>0))return alert('Entre un montant supérieur à 0.');
-    if(type==='d'&&c.limit>0&&S.bal+a>c.limit&&!confirm(`Cette opération dépasse la limite de ${fmt(c.limit)}. Continuer ?`))return;
-    db.tx.push({id:uid(),c:c.id,t:type,a,n:m.querySelector('#n').value.trim(),d:m.querySelector('#dt').value||today()});
-    save();m.remove();render();toast(type==='d'?'Crédit ajouté':'Paiement enregistré');
+    if(type==='d'&&c.limit>0&&base+a>c.limit&&!confirm(`Cette opération dépasse la limite de ${fmt(c.limit)}. Continuer ?`))return;
+    const v={a,n:m.querySelector('#n').value.trim(),d:m.querySelector('#dt').value||today()};
+    if(old)Object.assign(old,v);else db.tx.push({id:uid(),c:c.id,t:type,...v});
+    save();m.remove();render();toast(old?'Opération modifiée':type==='d'?'Crédit ajouté':'Paiement enregistré');
   };
 }
 
@@ -414,6 +420,7 @@ function act(a,d){
     case'stmt':return statement();
     case'filt':filt=d.f;return paintRows();
     case'sort':sort=sort==='amt'?'age':sort==='age'?'az':'amt';return paintRows();
+    case'edittx':{const t=db.tx.find(x=>x.id===d.id);return t&&txForm(t.t,t)}
     case'deltx':if(confirm('Supprimer cette opération ?')){db.tx=db.tx.filter(t=>t.id!==d.id);save();render()}return;
     case'export':return exportData();
     case'import':return $('#imp').click();
